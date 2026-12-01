@@ -1,13 +1,25 @@
-"use server";
+"use client";
 
-import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { defaultTheme, themes, type Theme } from "./common";
 
-import { themes, type Theme } from "./common";
+const KEY = "theme";
+
+// Static export: theme persists client-side in localStorage (was an httpOnly cookie on the Node server).
+export function getTheme(): Theme {
+	if (typeof window === "undefined") return defaultTheme;
+	try {
+		const theme = window.localStorage.getItem(KEY) as Theme | null;
+		return theme && themes.includes(theme) ? theme : defaultTheme;
+	} catch {
+		return defaultTheme;
+	}
+}
 
 export async function setTheme(theme: Theme) {
 	if (!themes.includes(theme)) return;
-
-	cookies().set("theme", theme);
-	revalidatePath("/");
+	try {
+		window.localStorage.setItem(KEY, theme);
+	} catch {
+		// private mode / blocked storage — the optimistic cache update still applies for the session
+	}
 }

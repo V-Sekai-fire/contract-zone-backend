@@ -1,5 +1,3 @@
-import { env } from 'next-runtime-env';
-
 function environment<T>(value: unknown, name: string): T {
 	if (!value) throw new Error(`Missing environment variable: ${name}.`);
 	return value as T;
@@ -7,7 +5,7 @@ function environment<T>(value: unknown, name: string): T {
 
 export const development = process.env.NODE_ENV === "development";
 
-if (development) {
+if (development && typeof window === "undefined") {
 	process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0";
 }
 
@@ -17,39 +15,30 @@ export const urls = {
 	twitter: "https://twitter.com/vsekaiofficial"
 };
 
-// Runtime fetch from API
 interface serverEnvType {
 	origin: string;
 	apiOrigin: string;
 	turnstileSiteKey: string
 };
 
+// Static export: all config is build-time `NEXT_PUBLIC_*`, inlined by `next build` and identical on
+// server (build) and client. No runtime env injection (next-runtime-env is gone with the Node server).
+// Keys MUST be referenced as string literals so Next can statically inline them.
 let envCache: serverEnvType | null = null;
 
-
 export const getServerEnv = (): serverEnvType | null => {
-  if (envCache) {
-    // console.log("Using cached env:", envCache);
-    return envCache;
-  }
-
-  const isServer = typeof window === "undefined";
-  const apiOriginKey = isServer ? "API_ORIGIN" : "NEXT_PUBLIC_API_ORIGIN";
-
-  try {
-    const serverEnv = {
-      origin: environment<string>(env("NEXT_PUBLIC_ORIGIN"), "NEXT_PUBLIC_ORIGIN"),
-      apiOrigin: environment<string>(env(apiOriginKey), apiOriginKey),
-      turnstileSiteKey: environment<string>(env("NEXT_PUBLIC_TURNSTILE_SITEKEY"), "NEXT_PUBLIC_TURNSTILE_SITEKEY"),
-    };
-    envCache = serverEnv;
-    // console.log(`Fetched environment on ${isServer ? "server" : "client"} side.`, serverEnv);
-    return serverEnv;
-  } catch (error) {
-    console.error("Error fetching server environment:", String(error));
-  }
-
-  return null;
+	if (envCache) return envCache;
+	try {
+		envCache = {
+			origin: environment<string>(process.env.NEXT_PUBLIC_ORIGIN, "NEXT_PUBLIC_ORIGIN"),
+			apiOrigin: environment<string>(process.env.NEXT_PUBLIC_API_ORIGIN, "NEXT_PUBLIC_API_ORIGIN"),
+			turnstileSiteKey: environment<string>(process.env.NEXT_PUBLIC_TURNSTILE_SITEKEY, "NEXT_PUBLIC_TURNSTILE_SITEKEY"),
+		};
+		return envCache;
+	} catch (error) {
+		console.error("Error reading environment:", String(error));
+	}
+	return null;
 };
 
 /**
@@ -60,14 +49,12 @@ export const getServerEnv = (): serverEnvType | null => {
 const firstPartyOrigins: Set<string> = new Set([]);
 
 export const getFirstPartyOrigins = (): Set<string> => {
-  const appOrigin = getServerEnv()?.origin;
-  let origins = firstPartyOrigins;
+	const appOrigin = getServerEnv()?.origin;
+	let origins = firstPartyOrigins;
 
-  // Ensure firstPartyOrigins includes the fetched origin
-  if (appOrigin) {
-    origins.add(appOrigin);
-  }
+	if (appOrigin) {
+		origins.add(appOrigin);
+	}
 
-  // console.log("First-party origins:", [...origins]);
-  return origins;
+	return origins;
 };
