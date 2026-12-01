@@ -30,8 +30,8 @@ ENV NODE_ENV=production
 # `npm run build` = openapi-ts && next build. With output:'export' this emits ./out (static HTML/JS).
 RUN NEXT_PUBLIC_ORIGIN=http://testorigin NEXT_PUBLIC_API_ORIGIN=http://testorigin NEXT_PUBLIC_TURNSTILE_SITEKEY=0 npm run build
 
-# Serve the static export with Caddy. No Node/Deno in the runtime image.
-FROM caddy:2.9.1-alpine AS runner
-COPY Caddyfile /etc/caddy/Caddyfile
-COPY --from=builder /app/out /srv
-EXPOSE 80
+# Carry the static export as an artifact — NO Node/Deno and NO Caddy (per the edge-transport decision:
+# the web edge is Elixir HTTP/3 in pure BEAM). The BEAM edge serves /site via Plug.Static (copy it into
+# the app's static dir), or a CDN/object store (Tigris/R2) does. This image runs no server.
+FROM busybox:1.37.0-musl AS runner
+COPY --from=builder /app/out /site

@@ -1,8 +1,0 @@
-# Serve the Next.js static export (out/) — no Node/Deno runtime.
-:80 {
-	root * /srv
-	encode zstd gzip
-	# Next `output: export` emits <route>.html and <route>/index.html; fall back to the 404 page.
-	try_files {path} {path}.html {path}/index.html /404.html
-	file_server
-}
