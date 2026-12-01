@@ -1,0 +1,185 @@
+# Forward spec for the v-sekai edge, in AsyncAPI 3.1. REPRESENTATIVE — reconcile the web request/reply
+# payloads with the real uro OpenAPI, and the game channels/datagrams with the gateway, as they land.
+# The typed TanStack client is generated from this with V-Sekai-fire/asyncapi-tanstack (kept alongside
+# the openapi-ts client until the gateway's event surface exists).
+asyncapi: 3.1.0
+info:
+  title: V-Sekai edge
+  version: 0.1.0
+  description: >-
+    Web request/reply over the Elixir BEAM HTTP/3 edge; zone pub/sub + entity datagrams over the
+    fdbserver HTTP/3 game edge (routable QUIC-LB CIDs, per hidama edge-transport #44).
+servers:
+  web:
+    host: v-sekai.org
+    protocol: https
+    description: Elixir BEAM HTTP/3 web edge (no Caddy; Plug-served).
+  game:
+    host: zone.v-sekai.org
+    protocol: wss
+    description: fdbserver HTTP/3 / WebTransport game edge; SID in the DCID names the owner fdbserver.
+channels:
+  session:
+    address: /api/v1/session
+    messages:
+      request:
+        $ref: '#/components/messages/Empty'
+      reply:
+        $ref: '#/components/messages/Session'
+  lobby:
+    address: /api/v1/lobby
+    messages:
+      request:
+        $ref: '#/components/messages/Empty'
+      reply:
+        $ref: '#/components/messages/LobbyReply'
+  zone:
+    address: /zone/{zoneId}
+    parameters:
+      zoneId:
+        description: The zone's Morton key-range id (owned by the fdbserver holding the shard).
+    messages:
+      zoneUpdated:
+        $ref: '#/components/messages/ZoneUpdated'
+      membersChanged:
+        $ref: '#/components/messages/MembersChanged'
+      entitySnapshot:
+        $ref: '#/components/messages/EntitySnapshot'
+      instanceAsset:
+        $ref: '#/components/messages/InstanceAsset'
+operations:
+  getSession:
+    action: send
+    channel:
+      $ref: '#/channels/session'
+    messages:
+      - $ref: '#/channels/session/messages/request'
+    reply:
+      channel:
+        $ref: '#/channels/session'
+      messages:
+        - $ref: '#/channels/session/messages/reply'
+  getLobby:
+    action: send
+    channel:
+      $ref: '#/channels/lobby'
+    messages:
+      - $ref: '#/channels/lobby/messages/request'
+    reply:
+      channel:
+        $ref: '#/channels/lobby'
+      messages:
+        - $ref: '#/channels/lobby/messages/reply'
+  onZoneUpdated:
+    action: receive
+    channel:
+      $ref: '#/channels/zone'
+    messages:
+      - $ref: '#/channels/zone/messages/zoneUpdated'
+  onMembersChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/zone'
+    messages:
+      - $ref: '#/channels/zone/messages/membersChanged'
+  onEntitySnapshot:
+    action: receive
+    # WebTransport datagram — no official AsyncAPI binding yet, so a custom extension marks it.
+    x-webtransport:
+      kind: datagram
+    channel:
+      $ref: '#/channels/zone'
+    messages:
+      - $ref: '#/channels/zone/messages/entitySnapshot'
+  instanceAsset:
+    action: send
+    x-webtransport:
+      kind: datagram
+    channel:
+      $ref: '#/channels/zone'
+    messages:
+      - $ref: '#/channels/zone/messages/instanceAsset'
+components:
+  messages:
+    Empty:
+      name: Empty
+      payload:
+        type: object
+    Session:
+      name: Session
+      payload:
+        type: object
+        properties:
+          user:
+            type: object
+            properties:
+              id: { type: string }
+              username: { type: string }
+              displayName: { type: string }
+            required: [id, username]
+        required: [user]
+    LobbyReply:
+      name: LobbyReply
+      payload:
+        type: object
+        properties:
+          servers:
+            type: array
+            items:
+              type: object
+              properties:
+                platform: { type: string }
+                name: { type: string }
+                address: { type: string }
+                online: { type: integer }
+                capacity: { type: integer }
+                status: { type: string }
+                motd: { type: string }
+              required: [platform, name, address, status]
+          poll_interval_s: { type: integer }
+          polled_at: { type: integer }
+          next_poll_at: { type: integer }
+        required: [servers]
+    ZoneUpdated:
+      name: ZoneUpdated
+      payload:
+        type: object
+        properties:
+          zoneId: { type: string }
+          epoch: { type: integer }
+        required: [zoneId, epoch]
+    MembersChanged:
+      name: MembersChanged
+      payload:
+        type: object
+        properties:
+          zoneId: { type: string }
+          members: { type: array, items: { type: string } }
+        required: [zoneId, members]
+    EntitySnapshot:
+      name: EntitySnapshot
+      summary: The entity_snapshot datagram (100-byte EntityPacket set).
+      payload:
+        type: object
+        properties:
+          zoneId: { type: string }
+          tick: { type: integer }
+          entities:
+            type: array
+            items:
+              type: object
+              properties:
+                id: { type: integer }
+                owner: { type: integer }
+              required: [id]
+        required: [zoneId, tick, entities]
+    InstanceAsset:
+      name: InstanceAsset
+      summary: CMD_INSTANCE_ASSET — place a content-addressed asset into the zone.
+      payload:
+        type: object
+        properties:
+          zoneId: { type: string }
+          assetId: { type: string }
+          position: { type: array, items: { type: number } }
+        required: [zoneId, assetId]
