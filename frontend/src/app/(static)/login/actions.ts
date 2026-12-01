@@ -1,6 +1,4 @@
-"use server";
-
-import { redirect } from "next/navigation";
+"use client";
 
 import {
 	loginWithProvider as _loginWithProvider,
@@ -9,6 +7,8 @@ import {
 
 import { setOAuth2State, type OAuth2State } from "./state";
 
+// Static export: client-side OAuth2 kickoff. Ask the API for the provider's authorize URL + state nonce,
+// stash the nonce client-side, then navigate. (Full client-side OIDC+PKCE is the Phase 3 gateway work.)
 export async function loginWithProvider(
 	providerId: ProviderID,
 	state: Omit<OAuth2State, "p">
@@ -20,5 +20,5 @@ export async function loginWithProvider(
 	if (!data) return;
 
 	setOAuth2State(data.state, { p: providerId, ...state });
-	redirect(data.url);
+	window.location.href = data.url;
 }

@@ -1,10 +1,4 @@
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { HydrationBoundary } from "@tanstack/react-query";
-import { PublicEnvScript } from 'next-runtime-env';
-
-import { getTheme } from "~/hooks/theme/server";
-import { dehydrateAll, getQueryClient } from "~/query";
-import { getOptionalSession } from "~/data/session";
 
 import { Body, QueryProvider } from "./body";
 import { LoadingIndicator } from "./loading-indicator";
@@ -18,34 +12,22 @@ export const metadata: Metadata = {
 	title: "V-Sekai"
 };
 
-export default async function RootLayout({
+// Static export: no server-side session/theme prefetch and no runtime env injection (the Node server is
+// gone). Session is fetched client-side (`~/hooks/session`), theme client-side (`~/hooks/theme`), and
+// config is build-time `NEXT_PUBLIC_*`.
+export default function RootLayout({
 	children
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
-	const session = await getOptionalSession();
-
-	const queryClient = getQueryClient();
-
-	queryClient.setQueryData(["theme"], getTheme());
-	queryClient.setQueryData(["session"], session);
-
-	if (session)
-		queryClient.setQueryData(["users", session.user.username], session.user);
-
 	return (
 		<html lang="en">
-			<head>
-				<PublicEnvScript />
-			</head>
 			<QueryProvider>
-				<HydrationBoundary state={dehydrateAll(queryClient)}>
-					<Body>
-						<ReactQueryDevtools />
-						<LoadingIndicator />
-						{children}
-					</Body>
-				</HydrationBoundary>
+				<Body>
+					<ReactQueryDevtools />
+					<LoadingIndicator />
+					{children}
+				</Body>
 			</QueryProvider>
 		</html>
 	);

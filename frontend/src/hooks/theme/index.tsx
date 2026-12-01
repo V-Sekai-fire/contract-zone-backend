@@ -6,13 +6,14 @@ import { Slot } from "@radix-ui/react-slot";
 
 import { optimisticMutation } from "~/query";
 
-import { setTheme } from "./actions";
+import { getTheme, setTheme } from "./actions";
 
 import type { Theme } from "./common";
 
 export function useTheme() {
 	const { data: theme } = useSuspenseQuery<Theme>({
-		queryKey: ["theme"]
+		queryKey: ["theme"],
+		queryFn: () => getTheme()
 	});
 
 	const { mutate: set } = useMutation({

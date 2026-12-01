@@ -2,7 +2,6 @@
 
 import { X } from "lucide-react";
 import { twMerge } from "tailwind-merge";
-// import { cookies } from "next/headers";
 
 import { Link } from "../link";
 
@@ -67,18 +66,7 @@ export function Banner({
 
 export const ClosableBannerAction: FC = () => {
 	return (
-		<button
-			type="button"
-			/* type="submit"
-	formAction={async () => {
-		"use server";
-
-		cookies().set(
-			`banner-${id}`,
-			JSON.stringify({ closedAt: Date.now() })
-		);
-	}} */
-		>
+		<button type="button">
 			<X className="size-5" />
 		</button>
 	);
