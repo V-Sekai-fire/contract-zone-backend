@@ -1,4 +1,4 @@
-import { skipToken, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import {
 	type api,
@@ -10,7 +10,7 @@ import { getQueryClient } from "~/query";
 export function useAdminStatus() {
 	const session = useOptionalSession();
 
-	const { data: admin_status = null } = useSuspenseQuery({
+	const { data: admin_status = null } = useQuery({
 		queryFn:
 			async ({ signal }) => {
 					const { data, error, response } = await getAdminStatus({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { redirect } from "next/dist/client/components/redirect";
 
 import { logout as _logout } from "~/api";
@@ -12,7 +12,9 @@ import { useReturnIntent } from "./return-intent";
 export const useOptionalSession = () => {
 	const queryClient = useQueryClient();
 
-	const { data: session } = useSuspenseQuery({
+	// Static export: a plain query (not suspense) so the session fetch runs on the client after
+	// hydration, never during prerender (which would hit the network at build time).
+	const { data: session } = useQuery({
 		queryFn: async () => {
 			const data = await getOptionalSession();
 			if (!data) return null;
@@ -32,7 +34,9 @@ export const useSession = () => {
 	const { withReturnIntent } = useReturnIntent();
 	const session = useOptionalSession();
 
-	if (!session) redirect(withReturnIntent("/login").href);
+	// Only redirect once the query has settled to "no session" — undefined means still loading
+	// (and during prerender it is always undefined, so no redirect fires at build time).
+	if (session === null) redirect(withReturnIntent("/login").href);
 
 	return session;
 };
