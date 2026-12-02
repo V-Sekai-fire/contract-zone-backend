@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { SiDiscord } from "@icons-pack/react-simple-icons";
 
 import { VSekaiMark } from "~/components/vsekai-mark";
@@ -27,7 +29,9 @@ export async function Header() {
 					<span className="hidden text-xl font-medium sm:inline">V-Sekai</span>
 				</Link>
 				<nav className="flex flex-col items-end gap-2">
-					<HeaderUserNavigation />
+					<Suspense>
+						<HeaderUserNavigation />
+					</Suspense>
 					<div className="flex gap-4">
 						<Link href="/about">About</Link>
 						<Link href="/download">Download</Link>

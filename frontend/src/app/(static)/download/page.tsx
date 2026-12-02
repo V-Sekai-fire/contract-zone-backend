@@ -8,8 +8,9 @@ import { Footer } from '~/app/footer';
 import { api } from '~/api';
 import { useListDownloads } from '~/hooks/downloads';
 import { DownloadsTable, SharedFile } from '~/components/downloads-table';
+import { withSuspense } from '~/hooks/with-suspense';
 
-export default function AboutPage() {
+function DownloadPage() {
   {
   const sharedFiles = useListDownloads();
   const file_list = sharedFiles?.data?.data?.files ?? [];
@@ -48,3 +49,5 @@ export default function AboutPage() {
   );
 };
 };
+
+export default withSuspense(DownloadPage);
