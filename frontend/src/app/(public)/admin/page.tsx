@@ -4,8 +4,9 @@ import { VSekaiMark } from "~/components/vsekai-mark";
 import { useReturnIntent } from "~/hooks/return-intent";
 import { restoreReturnIntent } from "~/hooks/return-intent/common";
 import { useAdminStatus } from "./data";
+import { withSuspense } from "~/hooks/with-suspense";
 
-export default function AdminStatusPage() {
+function AdminStatusPage() {
 	const adminStatus = useAdminStatus();
 	const { returnIntent } = useReturnIntent();
 
@@ -29,3 +30,5 @@ export default function AdminStatusPage() {
 		</div>
 	);
 }
+
+export default withSuspense(AdminStatusPage);
