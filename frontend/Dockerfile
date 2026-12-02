@@ -1,8 +1,6 @@
 # Build the v-sekai.org static export — NO Node/Deno at runtime, NO Caddy (served by the BEAM edge / CDN).
-# The generated openapi.json still comes from the uro image (override with --build-arg uro_image=...).
-ARG uro_image=uro
-FROM $uro_image AS openapi
-
+# openapi.json is generated into the build context by `mix uro.apigen` (see the `build` job in
+# .github/workflows/frontend.yml) before this build — no uro image needed.
 FROM node:22-alpine AS base
 RUN apk add --no-cache curl libc6-compat
 RUN npm i -g corepack
@@ -22,9 +20,7 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-COPY --from=openapi /app/frontend/src/__generated/openapi.json ./src/__generated/openapi.json
-# To build without the uro image, drop the two 'openapi'/'--from=openapi' lines and provide a committed
-# src/__generated/openapi.json instead.
+COPY src/__generated/openapi.json ./src/__generated/openapi.json
 
 ENV NODE_ENV=production
 # `npm run build` = openapi-ts && next build. With output:'export' this emits ./out (static HTML/JS).
