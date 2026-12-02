@@ -19,7 +19,7 @@ import { api } from "~/api";
 import { MutationButton } from "~/hooks/form";
 import { optimisticMutation } from "~/query";
 
-import { friendshipQueryKey, useFriendship, useUser } from "../data";
+import { friendshipQueryKey, useFriendship, useUser } from "./data";
 
 import { Navigation, NavigationItem } from "./navigation";
 import { EditProfile } from "./edit-profile";
@@ -175,7 +175,7 @@ export const UserProfile: FC<{ userId: string }> = ({ userId }) => {
 					{session && (
 						<Button
 							className="flex items-center gap-4 p-0 text-white"
-							href={`/@${session.user.username}`}
+							href={`/user?u=${session.user.username}`}
 							type="ghost"
 						>
 							<div className="flex flex-col items-end">

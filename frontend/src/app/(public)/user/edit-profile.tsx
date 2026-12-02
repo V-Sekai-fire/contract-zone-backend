@@ -14,7 +14,7 @@ import VSekaiRed from "~/assets/v-sekai-red.png";
 import { FormButton, FormErrorMessage, MutationForm } from "~/hooks/form";
 import { api } from "~/api";
 
-import { invalidateUser, useUser } from "../data";
+import { invalidateUser, useUser } from "./data";
 
 import { StatusBadge } from "./status-badge";
 
