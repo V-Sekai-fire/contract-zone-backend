@@ -24,7 +24,7 @@ export const HeaderUserNavigation: FC = () => {
 						Logged in as{" "}
 						<InlineLink
 							className="font-medium"
-							href={`/@${session.user.username}`}
+							href={`/user?u=${session.user.username}`}
 						>
 							{session.user.display_name}
 						</InlineLink>

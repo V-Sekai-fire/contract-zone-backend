@@ -1,7 +1,8 @@
 "use client";
 
 import { LogIn } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 import { VSekaiMark } from "~/components/vsekai-mark";
 import { Button } from "~/components/button";
@@ -9,17 +10,16 @@ import { useOptionalSession } from "~/hooks/session";
 import { Banner } from "~/components/banner";
 import { useReturnIntent } from "~/hooks/return-intent";
 
-import { useUser } from "../data";
-
+import { useUser } from "./data";
 import { UserProfile } from "./profile";
 
-export default function UserPage({
-	params: { userId }
-}: {
-	params: { userId: string };
-}) {
+// Static export has no [userId] route segment: the profile key (username or id) comes from ?u=,
+// defaulting to the signed-in user. useSearchParams needs a Suspense boundary under output: export.
+function UserPageInner() {
 	const { withReturnIntent } = useReturnIntent();
 	const session = useOptionalSession();
+
+	const userId = useSearchParams().get("u") ?? "me";
 
 	const user = useUser(userId);
 	if (!user) return notFound();
@@ -41,17 +41,17 @@ export default function UserPage({
 				>
 					<VSekaiMark className="inline size-4" /> V-Sekai, a completely free
 					and open source social VR platform.
-					{/* <div className="absolute inset-y-0 right-0 my-auto hidden h-fit gap-2 md:flex">
-						<Button href={withReturnIntent("/login")} type="ghost">
-							Sign In <LogIn className="size-4" />
-						</Button>
-						<Button href={withReturnIntent("/sign-up")}>
-							Create an Account
-						</Button>
-					</div> */}
 				</Banner>
 			)}
 			<UserProfile userId={userId} />
 		</>
+	);
+}
+
+export default function UserPage() {
+	return (
+		<Suspense>
+			<UserPageInner />
+		</Suspense>
 	);
 }
