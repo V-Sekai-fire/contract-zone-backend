@@ -1,0 +1,32 @@
+# Frontend static-export CI — the gate that was missing when #135 merged.
+name: frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Fast, no-dependency guard: fail if any server-only feature re-enters the static export.
+  static-export-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: next.config uses output export
+        run: |
+          grep -qE 'output: *"export"' frontend/next.config.mjs
+      - name: no server-only features under frontend/src
+        working-directory: frontend/src
+        run: |
+          fail=0
+          if grep -rqnE '"use server"' . ; then echo "::error::'use server' present"; fail=1; fi
+          if grep -rqnE 'from "next/headers"|[^a-zA-Z_]cookies\(' . ; then echo "::error::next/headers or cookies() present"; fail=1; fi
+          if grep -rqnE 'export const dynamic *= *"force-dynamic"' . ; then echo "::error::force-dynamic present"; fail=1; fi
+          if find app -name 'route.ts' -o -name 'route.tsx' | grep -q . ; then echo "::error::route handler present"; fail=1; fi
+          if [ "$fail" = 0 ]; then echo "clean: no server-only features"; else exit 1; fi
+
+  # NOTE: the full `next build` (output: export) gate needs the generated openapi.json, which only
+  # `mix uro.apigen` produces (it boots the app, so a DB) — not cheaply wireable here. Tracked as a
+  # follow-up: generate the spec (apigen), then build the frontend image, which also surfaces any export
+  # blocker (e.g. a dynamic route without generateStaticParams). The guard above gates the static-export
+  # invariant in the meantime.
