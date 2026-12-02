@@ -1,4 +1,4 @@
-# Build the v-sekai.org static export and serve it with Caddy — NO Node/Deno at runtime.
+# Build the v-sekai.org static export — NO Node/Deno at runtime, NO Caddy (served by the BEAM edge / CDN).
 # The generated openapi.json still comes from the uro image (override with --build-arg uro_image=...).
 ARG uro_image=uro
 FROM $uro_image AS openapi
