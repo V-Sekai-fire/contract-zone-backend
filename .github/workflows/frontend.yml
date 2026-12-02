@@ -41,8 +41,8 @@ jobs:
           elixir-version: "1.17"
           otp-version: "27"
 
-      - name: Build tools for the elixir_make NIF
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - name: Build tools for the elixir_make NIF (+ inotify for the dev file_system watcher)
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build inotify-tools
 
       - name: Fetch and compile (dev)
         env:

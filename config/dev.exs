@@ -26,3 +26,11 @@ config :uro, Uro.Repo,
 
 config :uro, :webauthn, origin: "http://localhost:4000", rp_id: "localhost"
 config :uro, :device_verification_uri, "http://localhost:4000/device"
+
+# The endpoint URL + origins the app reads at boot (prod derives these from URL/FRONTEND_URL/ROOT_ORIGIN
+# env in runtime.exs). Dev — and the `mix uro.apigen` spec build, which boots the app — use localhost so
+# the app starts without deploy-time secrets.
+config :uro,
+  url: URI.new!("http://localhost:4000"),
+  frontend_url: URI.new!("http://localhost:3000"),
+  root_origin: URI.new!("http://localhost:4000")
