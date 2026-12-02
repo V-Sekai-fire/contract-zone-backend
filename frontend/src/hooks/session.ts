@@ -8,11 +8,8 @@ import { getOptionalSession } from "~/data/session";
 import { getQueryClient } from "~/query";
 
 import { useReturnIntent } from "./return-intent";
-import { useLocation } from "./location";
 
 export const useOptionalSession = () => {
-	const { withReturnIntent } = useReturnIntent();
-	const { pathname } = useLocation();
 	const queryClient = useQueryClient();
 
 	const { data: session } = useSuspenseQuery({
@@ -27,13 +24,7 @@ export const useOptionalSession = () => {
 		refetchOnWindowFocus: "always"
 	});
 
-	if (
-		session &&
-		!session.user.email_confirmed_at &&
-		pathname !== "/confirm-email"
-	)
-		redirect(withReturnIntent("/confirm-email").href);
-
+	// Email verification is handled by the OIDC provider — no in-app confirm-email gate.
 	return session;
 };
 
