@@ -20,7 +20,13 @@ require Logger
 #
 # Only :prod is gated below; dev.exs/test.exs already define their own
 # complete, static Uro.Repo config and never build a release.
-if config_env() == :prod do
+# The installer (URO_MODE=installer) serves /setup from node-local files and needs none of Uro's secrets.
+config :uro,
+  installer_dir: System.get_env("INSTALLER_DIR", Path.expand("installer")),
+  installer_port: String.to_integer(System.get_env("INSTALLER_PORT", "4780")),
+  installer_fdb_port: String.to_integer(System.get_env("INSTALLER_FDB_PORT", "4500"))
+
+if config_env() == :prod and System.get_env("URO_MODE") != "installer" do
   url =
     "URL"
     |> System.fetch_env!()
