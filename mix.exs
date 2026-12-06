@@ -79,6 +79,10 @@ defmodule Uro.MixProject do
       extra_applications: [
         :logger,
         :runtime_tools,
+        :inets,
+        :ssl,
+        :public_key,
+        :crypto,
         :email_checker,
         :mnesia,
         :scrivener_ecto,
