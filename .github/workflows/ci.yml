@@ -103,7 +103,16 @@ jobs:
           if INSTALLER_TEST_DIR="$RUNNER_TEMP/installer" mix test test/uro/installer_test.exs --include installer_download > installer-control.txt 2>&1; then
             cat installer-control.txt; echo "the installer started a corrupted fdbserver"; exit 1
           fi
-          grep -q "sha256 mismatch for fdbserver" installer-control.txt
+          grep "sha256 mismatch for fdbserver" installer-control.txt
+
+      - name: The installer runs standalone, with no database
+        run: |
+          env -u TEST_DATABASE -u URO_WEFTFDB_EXTENSION -u WEFT_FDB_CLUSTER_FILE \
+            URO_MODE=installer INSTALLER_DIR="$RUNNER_TEMP/standalone" INSTALLER_PORT=4780 INSTALLER_FDB_PORT=4797 \
+            mix run --no-halt > standalone.txt 2>&1 &
+          timeout 120 bash -c 'until curl -fs localhost:4780/setup > /dev/null; do sleep 2; done'
+          curl -fs localhost:4780/setup | grep "FoundationDB is not installed"
+          curl -fs -X POST localhost:4780/setup | tee setup.html | grep "The database is available." || { cat setup.html standalone.txt; exit 1; }
 
       - name: Cache Dialyzer PLTs
         uses: actions/cache@v4
